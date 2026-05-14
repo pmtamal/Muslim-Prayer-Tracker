@@ -42,6 +42,64 @@ export async function getPrayersFiltered(filters: HistoryFilters) {
   });
 }
 
+export type DayBucket = {
+  date: Date;
+  byPrayer: Record<PrayerNameValue, { done: boolean; onTime: boolean; inJamaah: boolean }>;
+  doneCount: number;
+};
+
+export async function getDailyBuckets(from: Date, to: Date): Promise<DayBucket[]> {
+  const prayers = await prisma.prayer.findMany({
+    where: { prayedAt: { gte: from, lte: to } },
+    orderBy: { prayedAt: "asc" },
+  });
+
+  const byDay = new Map<string, DayBucket>();
+
+  const dayCount = Math.floor((to.getTime() - from.getTime()) / 86_400_000) + 1;
+  for (let i = 0; i < dayCount; i++) {
+    const d = new Date(from);
+    d.setDate(from.getDate() + i);
+    const key = dateKey(d);
+    byDay.set(key, {
+      date: d,
+      byPrayer: emptyByPrayer(),
+      doneCount: 0,
+    });
+  }
+
+  for (const p of prayers) {
+    const key = dateKey(p.prayedAt);
+    const bucket = byDay.get(key);
+    if (!bucket) continue;
+    const slot = bucket.byPrayer[p.name as PrayerNameValue];
+    if (slot.done) continue;
+    slot.done = true;
+    slot.onTime = p.onTime;
+    slot.inJamaah = p.inJamaah;
+    bucket.doneCount += 1;
+  }
+
+  return Array.from(byDay.values());
+}
+
+function dateKey(d: Date): string {
+  const y = d.getFullYear();
+  const m = (d.getMonth() + 1).toString().padStart(2, "0");
+  const day = d.getDate().toString().padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+function emptyByPrayer(): DayBucket["byPrayer"] {
+  return {
+    FAJR: { done: false, onTime: false, inJamaah: false },
+    DHUHR: { done: false, onTime: false, inJamaah: false },
+    ASR: { done: false, onTime: false, inJamaah: false },
+    MAGHRIB: { done: false, onTime: false, inJamaah: false },
+    ISHA: { done: false, onTime: false, inJamaah: false },
+  };
+}
+
 export async function getPrayersInRange(from: Date, to: Date) {
   return prisma.prayer.findMany({
     where: { prayedAt: { gte: from, lte: to } },
