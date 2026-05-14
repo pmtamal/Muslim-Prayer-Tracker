@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 import { AUTH_COOKIE, COOKIE_OPTIONS, signToken } from "@/lib/auth";
+import { verifyPassword } from "@/lib/password";
 
 export async function POST(request: Request) {
-  const expected = process.env.APP_PASSWORD;
-  if (!expected) {
+  if (!process.env.APP_PASSWORD_HASH) {
     return NextResponse.json({ error: "Server misconfigured" }, { status: 500 });
   }
 
@@ -17,7 +17,8 @@ export async function POST(request: Request) {
     password = form.get("password");
   }
 
-  if (typeof password !== "string" || password !== expected) {
+  const ok = typeof password === "string" && (await verifyPassword(password));
+  if (!ok) {
     const url = new URL("/login?error=1", request.url);
     return NextResponse.redirect(url, { status: 303 });
   }

@@ -1,0 +1,16 @@
+services:
+  db:
+    image: postgres:16
+    container_name: prayer-tracker-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: prayer
+      POSTGRES_PASSWORD: prayer
+      POSTGRES_DB: prayer_tracker
+    ports:
+      - "5432:5432"
+    volumes:
+      - prayer_tracker_pg:/var/lib/postgresql/data
+
+volumes:
+  prayer_tracker_pg:
