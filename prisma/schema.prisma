@@ -1,0 +1,39 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Prayer {
+  id             String   @id @default(cuid())
+  name           PrayerName
+  location       Location
+  locationDetail String?
+  prayedAt       DateTime
+  onTime         Boolean  @default(true)
+  inJamaah       Boolean  @default(false)
+  notes          String?
+  createdAt      DateTime @default(now())
+
+  @@index([prayedAt])
+  @@index([name, prayedAt])
+}
+
+enum PrayerName {
+  FAJR
+  DHUHR
+  ASR
+  MAGHRIB
+  ISHA
+}
+
+enum Location {
+  MOSQUE
+  HOME
+  VEHICLE
+  OTHER
+}
