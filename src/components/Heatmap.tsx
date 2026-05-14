@@ -7,10 +7,10 @@ const WEEKS = 53;
 const DAYS = 7;
 
 function colorFor(count: number): string {
-  if (count === 0) return "fill-gray-200 dark:fill-gray-800";
-  if (count <= 2) return "fill-emerald-200 dark:fill-emerald-900";
-  if (count <= 4) return "fill-emerald-400 dark:fill-emerald-700";
-  return "fill-emerald-600 dark:fill-emerald-500";
+  if (count === 0) return "fill-gray-200 dark:fill-gray-700";
+  if (count <= 2) return "fill-emerald-200 dark:fill-emerald-800";
+  if (count <= 4) return "fill-emerald-400 dark:fill-emerald-600";
+  return "fill-emerald-600 dark:fill-emerald-400";
 }
 
 export function Heatmap({ buckets }: { buckets: DayBucket[] }) {
@@ -83,10 +83,10 @@ export function Heatmap({ buckets }: { buckets: DayBucket[] }) {
 
 export function HeatmapLegend() {
   const steps = [
-    { label: "0", className: "bg-gray-200 dark:bg-gray-800" },
-    { label: "1–2", className: "bg-emerald-200 dark:bg-emerald-900" },
-    { label: "3–4", className: "bg-emerald-400 dark:bg-emerald-700" },
-    { label: "5", className: "bg-emerald-600 dark:bg-emerald-500" },
+    { label: "0", className: "bg-gray-200 dark:bg-gray-700" },
+    { label: "1–2", className: "bg-emerald-200 dark:bg-emerald-800" },
+    { label: "3–4", className: "bg-emerald-400 dark:bg-emerald-600" },
+    { label: "5", className: "bg-emerald-600 dark:bg-emerald-400" },
   ];
   return (
     <div className="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">

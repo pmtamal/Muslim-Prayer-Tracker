@@ -4,15 +4,15 @@ import type { DayBucket } from "@/lib/prayers";
 
 function cellClass(slot: DayBucket["byPrayer"][keyof DayBucket["byPrayer"]] | undefined): string {
   if (!slot || !slot.done) {
-    return "bg-gray-100 text-gray-400 dark:bg-gray-900 dark:text-gray-600";
+    return "bg-gray-100 text-gray-400 dark:bg-gray-800 dark:text-gray-500";
   }
   if (!slot.onTime) {
-    return "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300";
+    return "bg-amber-100 text-amber-800 dark:bg-amber-800/60 dark:text-amber-100";
   }
   if (slot.inJamaah) {
-    return "bg-emerald-200 text-emerald-900 dark:bg-emerald-800/60 dark:text-emerald-100";
+    return "bg-emerald-200 text-emerald-900 dark:bg-emerald-700 dark:text-emerald-50";
   }
-  return "bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300";
+  return "bg-emerald-50 text-emerald-800 dark:bg-emerald-900/70 dark:text-emerald-200";
 }
 
 function cellGlyph(slot: DayBucket["byPrayer"][keyof DayBucket["byPrayer"]] | undefined): string {

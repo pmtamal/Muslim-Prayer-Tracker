@@ -51,19 +51,19 @@ export default async function SummaryPage({
 
         <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">
           <span className="mr-3">
-            <span className="mr-1 inline-block h-3 w-3 rounded-sm bg-emerald-200 align-middle dark:bg-emerald-800/60" />
+            <span className="mr-1 inline-block h-3 w-3 rounded-sm bg-emerald-200 align-middle dark:bg-emerald-700" />
             jama&apos;ah
           </span>
           <span className="mr-3">
-            <span className="mr-1 inline-block h-3 w-3 rounded-sm bg-emerald-50 align-middle dark:bg-emerald-950/40" />
+            <span className="mr-1 inline-block h-3 w-3 rounded-sm bg-emerald-50 align-middle dark:bg-emerald-900/70" />
             on time
           </span>
           <span className="mr-3">
-            <span className="mr-1 inline-block h-3 w-3 rounded-sm bg-amber-100 align-middle dark:bg-amber-900/40" />
+            <span className="mr-1 inline-block h-3 w-3 rounded-sm bg-amber-100 align-middle dark:bg-amber-800/60" />
             qada
           </span>
           <span>
-            <span className="mr-1 inline-block h-3 w-3 rounded-sm bg-gray-100 align-middle dark:bg-gray-900" />
+            <span className="mr-1 inline-block h-3 w-3 rounded-sm bg-gray-100 align-middle dark:bg-gray-800" />
             missing
           </span>
         </p>
