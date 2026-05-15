@@ -5,6 +5,7 @@ const LINKS = [
   { href: "/history", label: "History" },
   { href: "/summary", label: "Summary" },
   { href: "/calendar", label: "Calendar" },
+  { href: "/settings", label: "Settings" },
 ];
 
 export function NavBar() {

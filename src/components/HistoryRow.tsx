@@ -18,6 +18,7 @@ type Prayer = {
   prayedAt: string | Date;
   onTime: boolean;
   inJamaah: boolean;
+  isJumuah: boolean;
   notes: string | null;
 };
 
@@ -46,7 +47,16 @@ export function HistoryRow({ prayer }: { prayer: Prayer }) {
         <div className="text-xs text-gray-500">{format(date, "p")}</div>
       </td>
       <td className="px-3 py-2 text-sm font-medium text-gray-900 dark:text-gray-100">
-        {PRAYER_LABELS[prayer.name]}
+        {prayer.isJumuah ? (
+          <span className="inline-flex items-center gap-1.5">
+            Jumu&apos;ah
+            <span className="rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-300">
+              J
+            </span>
+          </span>
+        ) : (
+          PRAYER_LABELS[prayer.name]
+        )}
       </td>
       <td className="px-3 py-2 text-sm text-gray-700 dark:text-gray-300">
         {LOCATION_LABELS[prayer.location]}

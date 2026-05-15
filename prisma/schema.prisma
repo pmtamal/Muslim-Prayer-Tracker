@@ -16,6 +16,7 @@ model Prayer {
   prayedAt       DateTime
   onTime         Boolean  @default(true)
   inJamaah       Boolean  @default(false)
+  isJumuah       Boolean  @default(false)
   notes          String?
   createdAt      DateTime @default(now())
 
@@ -36,4 +37,14 @@ enum Location {
   HOME
   VEHICLE
   OTHER
+}
+
+model Settings {
+  id                Int      @id @default(1)
+  latitude          Float    @default(23.8103)
+  longitude         Float    @default(90.4125)
+  calculationMethod String   @default("MoonsightingCommittee")
+  madhab            String   @default("SHAFI")
+  timezone          String   @default("Asia/Dhaka")
+  updatedAt         DateTime @updatedAt
 }

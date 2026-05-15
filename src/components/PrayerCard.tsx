@@ -19,19 +19,26 @@ type Prayer = {
   prayedAt: string | Date;
   onTime: boolean;
   inJamaah: boolean;
+  isJumuah: boolean;
   notes: string | null;
 };
 
 type Props = {
   name: PrayerNameValue;
   prayer: Prayer | null;
+  adhanAt?: string;
+  isNext?: boolean;
 };
 
-export function PrayerCard({ name, prayer }: Props) {
+export function PrayerCard({ name, prayer, adhanAt, isNext }: Props) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
   const done = prayer !== null;
+
+  const isFridayDhuhr = name === "DHUHR" && new Date().getDay() === 5;
+  const showAsJumuah = isFridayDhuhr && (!prayer || prayer.isJumuah);
+  const titleLabel = showAsJumuah ? "Jumu'ah" : PRAYER_LABELS[name];
 
   function quickLog() {
     startTransition(async () => {
@@ -40,10 +47,11 @@ export function PrayerCard({ name, prayer }: Props) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name,
-          location: "HOME",
+          location: isFridayDhuhr ? "MOSQUE" : "HOME",
           prayedAt: new Date().toISOString(),
           onTime: true,
-          inJamaah: false,
+          inJamaah: isFridayDhuhr,
+          isJumuah: isFridayDhuhr,
         }),
       });
       if (res.ok) router.refresh();
@@ -60,8 +68,21 @@ export function PrayerCard({ name, prayer }: Props) {
     >
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h2 className="font-medium text-gray-900 dark:text-gray-100">
-            {PRAYER_LABELS[name]}
+          <h2 className="flex items-center gap-2 font-medium text-gray-900 dark:text-gray-100">
+            {titleLabel}
+            {adhanAt && (
+              <span
+                className="text-xs font-normal text-gray-500 dark:text-gray-400"
+                suppressHydrationWarning
+              >
+                {format(new Date(adhanAt), "p")}
+              </span>
+            )}
+            {isNext && (
+              <span className="rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-300">
+                Next
+              </span>
+            )}
           </h2>
           {prayer ? (
             <p className="text-xs text-gray-600 dark:text-gray-400" suppressHydrationWarning>

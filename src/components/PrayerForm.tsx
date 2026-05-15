@@ -18,6 +18,7 @@ type ExistingPrayer = {
   prayedAt: string | Date;
   onTime: boolean;
   inJamaah: boolean;
+  isJumuah: boolean;
   notes: string | null;
 };
 
@@ -26,6 +27,10 @@ type Props = {
   existing?: ExistingPrayer | null;
   onDone?: () => void;
 };
+
+function isFridayDhuhrSlot(name: PrayerNameValue, refDate: Date) {
+  return name === "DHUHR" && refDate.getDay() === 5;
+}
 
 function toLocalInputValue(d: Date) {
   const pad = (n: number) => n.toString().padStart(2, "0");
@@ -41,11 +46,23 @@ export function PrayerForm({ name, existing, onDone }: Props) {
     ? toLocalInputValue(new Date(existing.prayedAt))
     : toLocalInputValue(new Date());
 
-  const [location, setLocation] = useState<LocationValue>(existing?.location ?? "MOSQUE");
+  const fridayDhuhr = isFridayDhuhrSlot(
+    name,
+    existing ? new Date(existing.prayedAt) : new Date(),
+  );
+
+  const [location, setLocation] = useState<LocationValue>(
+    existing?.location ?? (fridayDhuhr ? "MOSQUE" : "MOSQUE"),
+  );
   const [locationDetail, setLocationDetail] = useState(existing?.locationDetail ?? "");
   const [prayedAt, setPrayedAt] = useState(initialPrayedAt);
   const [onTime, setOnTime] = useState(existing?.onTime ?? true);
-  const [inJamaah, setInJamaah] = useState(existing?.inJamaah ?? false);
+  const [inJamaah, setInJamaah] = useState(
+    existing?.inJamaah ?? (fridayDhuhr ? true : false),
+  );
+  const [isJumuah, setIsJumuah] = useState(
+    existing?.isJumuah ?? (fridayDhuhr ? true : false),
+  );
   const [notes, setNotes] = useState(existing?.notes ?? "");
 
   const showDetail = location === "VEHICLE" || location === "OTHER";
@@ -62,6 +79,7 @@ export function PrayerForm({ name, existing, onDone }: Props) {
       prayedAt: new Date(prayedAt).toISOString(),
       onTime,
       inJamaah,
+      isJumuah: fridayDhuhr ? isJumuah : false,
       notes: notes.trim() ? notes.trim() : null,
     };
 
@@ -179,6 +197,17 @@ export function PrayerForm({ name, existing, onDone }: Props) {
           />
           In jama&apos;ah
         </label>
+        {fridayDhuhr && (
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={isJumuah}
+              onChange={(e) => setIsJumuah(e.target.checked)}
+              className="h-4 w-4"
+            />
+            Jumu&apos;ah
+          </label>
+        )}
       </div>
 
       <div>

@@ -11,6 +11,7 @@ const updateSchema = z.object({
   prayedAt: z.coerce.date().optional(),
   onTime: z.boolean().optional(),
   inJamaah: z.boolean().optional(),
+  isJumuah: z.boolean().optional(),
   notes: z.string().trim().max(2000).nullable().optional(),
 });
 

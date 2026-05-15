@@ -13,6 +13,7 @@ const createSchema = z.object({
   prayedAt: z.coerce.date(),
   onTime: z.boolean().default(true),
   inJamaah: z.boolean().default(false),
+  isJumuah: z.boolean().default(false),
   notes: z.string().trim().max(2000).optional().nullable(),
 });
 
