@@ -51,37 +51,49 @@ export function PrayerForm({ name, existing, onDone }: Props) {
     existing ? new Date(existing.prayedAt) : new Date(),
   );
 
-  const [location, setLocation] = useState<LocationValue>(
-    existing?.location ?? (fridayDhuhr ? "MOSQUE" : "MOSQUE"),
-  );
+  const initialLocation: LocationValue = existing?.location ?? "MOSQUE";
+  const [location, setLocation] = useState<LocationValue>(initialLocation);
   const [locationDetail, setLocationDetail] = useState(existing?.locationDetail ?? "");
   const [prayedAt, setPrayedAt] = useState(initialPrayedAt);
   const [onTime, setOnTime] = useState(existing?.onTime ?? true);
   const [inJamaah, setInJamaah] = useState(
-    existing?.inJamaah ?? (fridayDhuhr ? true : false),
+    existing?.inJamaah ?? initialLocation === "MOSQUE",
   );
-  const [isJumuah, setIsJumuah] = useState(
-    existing?.isJumuah ?? (fridayDhuhr ? true : false),
-  );
+
+  function pickLocation(next: LocationValue) {
+    setLocation(next);
+    setInJamaah(next === "MOSQUE");
+  }
+  // Friday Dhuhr at mosque defaults to Jumu'ah unless user marks it missed.
+  // Existing row with isJumuah=false in that context = explicitly missed.
+  const initialMissed =
+    existing != null &&
+    fridayDhuhr &&
+    existing.location === "MOSQUE" &&
+    !existing.isJumuah;
+  const [missedJumuah, setMissedJumuah] = useState(initialMissed);
   const [notes, setNotes] = useState(existing?.notes ?? "");
 
   const showDetail = location === "VEHICLE" || location === "OTHER";
   const suggestions = LOCATION_DETAIL_SUGGESTIONS[location];
 
+  const jumuahContext = fridayDhuhr && location === "MOSQUE";
+  const isJumuah = jumuahContext && !missedJumuah;
+
   function submit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
 
-    const payload = {
+    const payload: Record<string, unknown> = {
       name,
       location,
       locationDetail: showDetail && locationDetail.trim() ? locationDetail.trim() : null,
       prayedAt: new Date(prayedAt).toISOString(),
       onTime,
-      inJamaah,
-      isJumuah: fridayDhuhr ? isJumuah : false,
+      inJamaah: isJumuah ? true : inJamaah,
       notes: notes.trim() ? notes.trim() : null,
     };
+    if (jumuahContext) payload.isJumuah = isJumuah;
 
     startTransition(async () => {
       const res = await fetch(
@@ -137,7 +149,7 @@ export function PrayerForm({ name, existing, onDone }: Props) {
                 name="location"
                 value={loc}
                 checked={location === loc}
-                onChange={() => setLocation(loc)}
+                onChange={() => pickLocation(loc)}
                 className="sr-only"
               />
               {LOCATION_LABELS[loc]}
@@ -188,25 +200,31 @@ export function PrayerForm({ name, existing, onDone }: Props) {
           />
           On time (not qada)
         </label>
-        <label className="flex items-center gap-2">
-          <input
-            type="checkbox"
-            checked={inJamaah}
-            onChange={(e) => setInJamaah(e.target.checked)}
-            className="h-4 w-4"
-          />
-          In jama&apos;ah
-        </label>
-        {fridayDhuhr && (
+        {jumuahContext ? (
           <label className="flex items-center gap-2">
             <input
               type="checkbox"
-              checked={isJumuah}
-              onChange={(e) => setIsJumuah(e.target.checked)}
+              checked={missedJumuah}
+              onChange={(e) => setMissedJumuah(e.target.checked)}
               className="h-4 w-4"
             />
-            Jumu&apos;ah
+            Missed Jumu&apos;ah (prayed Dhuhr only)
           </label>
+        ) : (
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={inJamaah}
+              onChange={(e) => setInJamaah(e.target.checked)}
+              className="h-4 w-4"
+            />
+            In jama&apos;ah
+          </label>
+        )}
+        {isJumuah && (
+          <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-300">
+            Jumu&apos;ah (congregational)
+          </span>
         )}
       </div>
 

@@ -13,9 +13,13 @@ const createSchema = z.object({
   prayedAt: z.coerce.date(),
   onTime: z.boolean().default(true),
   inJamaah: z.boolean().default(false),
-  isJumuah: z.boolean().default(false),
+  isJumuah: z.boolean().optional(),
   notes: z.string().trim().max(2000).optional().nullable(),
 });
+
+function inferJumuah(name: string, location: string, prayedAt: Date) {
+  return name === "DHUHR" && location === "MOSQUE" && prayedAt.getDay() === 5;
+}
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
@@ -53,6 +57,15 @@ export async function POST(request: Request) {
       { status: 400 },
     );
   }
-  const prayer = await prisma.prayer.create({ data: parsed.data });
+  const inferred = inferJumuah(
+    parsed.data.name,
+    parsed.data.location,
+    parsed.data.prayedAt,
+  );
+  const isJumuah = parsed.data.isJumuah ?? inferred;
+  const inJamaah = isJumuah ? true : parsed.data.inJamaah;
+  const prayer = await prisma.prayer.create({
+    data: { ...parsed.data, isJumuah, inJamaah },
+  });
   return NextResponse.json({ prayer }, { status: 201 });
 }

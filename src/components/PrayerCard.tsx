@@ -26,11 +26,12 @@ type Prayer = {
 type Props = {
   name: PrayerNameValue;
   prayer: Prayer | null;
-  adhanAt?: string;
+  adhanStart?: string;
+  adhanEnd?: string;
   isNext?: boolean;
 };
 
-export function PrayerCard({ name, prayer, adhanAt, isNext }: Props) {
+export function PrayerCard({ name, prayer, adhanStart, adhanEnd, isNext }: Props) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -51,7 +52,6 @@ export function PrayerCard({ name, prayer, adhanAt, isNext }: Props) {
           prayedAt: new Date().toISOString(),
           onTime: true,
           inJamaah: isFridayDhuhr,
-          isJumuah: isFridayDhuhr,
         }),
       });
       if (res.ok) router.refresh();
@@ -68,14 +68,14 @@ export function PrayerCard({ name, prayer, adhanAt, isNext }: Props) {
     >
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h2 className="flex items-center gap-2 font-medium text-gray-900 dark:text-gray-100">
+          <h2 className="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium text-gray-900 dark:text-gray-100">
             {titleLabel}
-            {adhanAt && (
+            {adhanStart && adhanEnd && (
               <span
                 className="text-xs font-normal text-gray-500 dark:text-gray-400"
                 suppressHydrationWarning
               >
-                {format(new Date(adhanAt), "p")}
+                {format(new Date(adhanStart), "p")} – {format(new Date(adhanEnd), "p")}
               </span>
             )}
             {isNext && (

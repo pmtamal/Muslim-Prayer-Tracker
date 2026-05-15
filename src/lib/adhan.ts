@@ -11,7 +11,8 @@ function buildParams(method: string, madhab: string): CalcParams {
   return params;
 }
 
-export type AdhanTimes = Record<PrayerNameValue, Date>;
+export type AdhanWindow = { start: Date; end: Date };
+export type AdhanTimes = Record<PrayerNameValue, AdhanWindow>;
 
 export function computeAdhanTimes(opts: {
   date: Date;
@@ -22,19 +23,24 @@ export function computeAdhanTimes(opts: {
 }): AdhanTimes {
   const coords = new Coordinates(opts.latitude, opts.longitude);
   const params = buildParams(opts.calculationMethod, opts.madhab);
-  const pt = new PrayerTimes(coords, opts.date, params);
+  const today = new PrayerTimes(coords, opts.date, params);
+
+  const nextDay = new Date(opts.date);
+  nextDay.setDate(nextDay.getDate() + 1);
+  const tomorrow = new PrayerTimes(coords, nextDay, params);
+
   return {
-    FAJR: pt.fajr,
-    DHUHR: pt.dhuhr,
-    ASR: pt.asr,
-    MAGHRIB: pt.maghrib,
-    ISHA: pt.isha,
+    FAJR: { start: today.fajr, end: today.sunrise },
+    DHUHR: { start: today.dhuhr, end: today.asr },
+    ASR: { start: today.asr, end: today.maghrib },
+    MAGHRIB: { start: today.maghrib, end: today.isha },
+    ISHA: { start: today.isha, end: tomorrow.fajr },
   };
 }
 
 export function nextPrayerName(times: AdhanTimes, now: Date = new Date()): PrayerNameValue | null {
   for (const name of PRAYER_NAMES) {
-    if (times[name].getTime() > now.getTime()) return name;
+    if (times[name].start.getTime() > now.getTime()) return name;
   }
   return null;
 }

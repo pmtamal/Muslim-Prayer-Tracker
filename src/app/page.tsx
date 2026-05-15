@@ -43,7 +43,8 @@ export default async function HomePage() {
               key={name}
               name={name}
               prayer={prayer}
-              adhanAt={times[name].toISOString()}
+              adhanStart={times[name].start.toISOString()}
+              adhanEnd={times[name].end.toISOString()}
               isNext={next === name}
             />
           ))}

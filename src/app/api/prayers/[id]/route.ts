@@ -15,6 +15,10 @@ const updateSchema = z.object({
   notes: z.string().trim().max(2000).nullable().optional(),
 });
 
+function inferJumuah(name: string, location: string, prayedAt: Date) {
+  return name === "DHUHR" && location === "MOSQUE" && prayedAt.getDay() === 5;
+}
+
 export async function PATCH(
   request: NextRequest,
   ctx: RouteContext<"/api/prayers/[id]">,
@@ -28,10 +32,18 @@ export async function PATCH(
       { status: 400 },
     );
   }
-  const prayer = await prisma.prayer
-    .update({ where: { id }, data: parsed.data })
-    .catch(() => null);
-  if (!prayer) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  const existing = await prisma.prayer.findUnique({ where: { id } });
+  if (!existing) return NextResponse.json({ error: "Not found" }, { status: 404 });
+
+  const merged = { ...existing, ...parsed.data };
+  const inferred = inferJumuah(merged.name, merged.location, merged.prayedAt);
+  const isJumuah = parsed.data.isJumuah ?? inferred;
+  const inJamaah = isJumuah ? true : merged.inJamaah;
+
+  const prayer = await prisma.prayer.update({
+    where: { id },
+    data: { ...parsed.data, isJumuah, inJamaah },
+  });
   return NextResponse.json({ prayer });
 }
 
