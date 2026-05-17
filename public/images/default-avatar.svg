@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#059669" />
+      <stop offset="100%" stop-color="#0f766e" />
+    </linearGradient>
+  </defs>
+  
+  <!-- Background circle -->
+  <circle cx="100" cy="100" r="100" fill="url(#bg)" />
+  
+  <!-- Crescent moon -->
+  <path d="M120 40 
+           C 80 40, 50 70, 50 100 
+           C 50 130, 80 160, 120 160 
+           C 90 160, 70 130, 70 100 
+           C 70 70, 90 40, 120 40 Z" 
+        fill="#ffffff" 
+        opacity="0.95" />
+  
+  <!-- Small star -->
+  <polygon points="145,45 148,55 158,55 150,61 153,71 145,65 137,71 140,61 132,55 142,55" 
+           fill="#fde68a" 
+           opacity="0.9" />
+  
+  <!-- Subtle mosque dome silhouette at bottom -->
+  <path d="M60 175 Q 100 155 140 175 L 140 185 L 60 185 Z" 
+        fill="#ffffff" 
+        opacity="0.15" />
+  
+  <!-- Decorative minaret hints -->
+  <line x1="50" y1="185" x2="50" y2="165" stroke="#ffffff" stroke-width="2" opacity="0.2" />
+  <line x1="150" y1="185" x2="150" y2="165" stroke="#ffffff" stroke-width="2" opacity="0.2" />
+</svg>

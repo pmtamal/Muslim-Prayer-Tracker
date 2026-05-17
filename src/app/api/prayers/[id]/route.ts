@@ -21,9 +21,9 @@ function inferJumuah(name: string, location: string, prayedAt: Date) {
 
 export async function PATCH(
   request: NextRequest,
-  ctx: RouteContext<"/api/prayers/[id]">,
+  { params }: { params: Promise<{ id: string }> },
 ) {
-  const { id } = await ctx.params;
+  const { id } = await params;
   const body = await request.json().catch(() => null);
   const parsed = updateSchema.safeParse(body);
   if (!parsed.success) {
@@ -49,9 +49,9 @@ export async function PATCH(
 
 export async function DELETE(
   _request: NextRequest,
-  ctx: RouteContext<"/api/prayers/[id]">,
+  { params }: { params: Promise<{ id: string }> },
 ) {
-  const { id } = await ctx.params;
+  const { id } = await params;
   const ok = await prisma.prayer
     .delete({ where: { id } })
     .then(() => true)

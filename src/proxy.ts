@@ -1,28 +1,35 @@
 import { NextResponse } from "next/server";
-import type { NextRequest } from "next/server";
-import { AUTH_COOKIE, verifyToken } from "@/lib/auth";
+import { auth } from "@/auth";
 
-const PUBLIC_PATHS = new Set(["/login", "/api/auth/login"]);
+const PUBLIC_PATHS = new Set([
+  "/login",
+  "/api/auth",
+]);
 
-export async function proxy(request: NextRequest) {
-  const { pathname } = request.nextUrl;
+function isPublic(path: string): boolean {
+  if (PUBLIC_PATHS.has(path)) return true;
+  for (const p of PUBLIC_PATHS) {
+    if (path.startsWith(p + "/")) return true;
+  }
+  return false;
+}
 
-  if (PUBLIC_PATHS.has(pathname)) {
+export const proxy = auth((req) => {
+  const { pathname } = req.nextUrl;
+
+  if (isPublic(pathname)) {
     return NextResponse.next();
   }
 
-  const token = request.cookies.get(AUTH_COOKIE)?.value;
-  const valid = await verifyToken(token);
-
-  if (!valid) {
+  if (!req.auth?.user) {
     if (pathname.startsWith("/api/")) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
-    return NextResponse.redirect(new URL("/login", request.url));
+    return NextResponse.redirect(new URL("/login", req.url));
   }
 
   return NextResponse.next();
-}
+});
 
 export const config = {
   matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\..*).*)"],

@@ -54,3 +54,7 @@ prisma/dev.db-journal
 .mcp.json
 skills-lock.json
 *.png
+
+# Windows reserved device names accidentally created as files
+/nul
+/NUL
