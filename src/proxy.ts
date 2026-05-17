@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { auth } from "@/auth";
 
 const PUBLIC_PATHS = new Set([
@@ -14,14 +14,15 @@ function isPublic(path: string): boolean {
   return false;
 }
 
-export const proxy = auth((req) => {
+export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
   if (isPublic(pathname)) {
     return NextResponse.next();
   }
 
-  if (!req.auth?.user) {
+  const session = await auth();
+  if (!session?.user) {
     if (pathname.startsWith("/api/")) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
@@ -29,7 +30,7 @@ export const proxy = auth((req) => {
   }
 
   return NextResponse.next();
-});
+}
 
 export const config = {
   matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\..*).*)"],

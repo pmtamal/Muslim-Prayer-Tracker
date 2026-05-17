@@ -7,6 +7,7 @@ import Facebook from "next-auth/providers/facebook";
 import Credentials from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
+import { normalizeEmail } from "@/lib/user";
 
 export const {
   handlers: { GET, POST },
@@ -37,7 +38,7 @@ export const {
         if (!credentials?.email || !credentials?.password) return null;
 
         const user = await prisma.user.findUnique({
-          where: { email: credentials.email as string },
+          where: { email: normalizeEmail(credentials.email as string) },
         });
 
         if (!user || !user.password) return null;
@@ -60,23 +61,18 @@ export const {
   ],
   callbacks: {
     async signIn({ user, account }) {
-      if (account?.provider === "credentials") {
-        return true;
-      }
-      // For OAuth providers, allow sign-in only if email is verified by provider
-      // or if the user already exists (linked account)
-      if (user.email) {
-        const existing = await prisma.user.findUnique({
-          where: { email: user.email },
-          include: { accounts: true },
-        });
-        if (existing) {
-          // If the user was created via credentials but hasn't activated,
-          // don't let them sign in via OAuth with the same email
-          if (!existing.emailVerified && existing.password) {
-            return `/login?error=OAuthAccountNotLinked`;
-          }
-        }
+      if (account?.provider === "credentials") return true;
+      if (!user.email) return true;
+
+      // Block OAuth sign-in when a credentials account exists for the same
+      // email but has not been activated — otherwise OAuth would silently
+      // bypass the activation flow.
+      const existing = await prisma.user.findUnique({
+        where: { email: user.email },
+        select: { emailVerified: true, password: true },
+      });
+      if (existing && !existing.emailVerified && existing.password) {
+        return `/login?error=OAuthAccountNotLinked`;
       }
       return true;
     },

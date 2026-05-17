@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
+import { USER_PROFILE_SELECT } from "@/lib/user";
 import { NavBar } from "@/components/NavBar";
 import { ProfileForm } from "./ProfileForm";
 
@@ -14,15 +15,7 @@ export default async function ProfilePage() {
 
   const user = await prisma.user.findUnique({
     where: { id: session.user.id },
-    select: {
-      id: true,
-      name: true,
-      firstName: true,
-      lastName: true,
-      email: true,
-      image: true,
-      bio: true,
-    },
+    select: USER_PROFILE_SELECT,
   });
 
   if (!user) {

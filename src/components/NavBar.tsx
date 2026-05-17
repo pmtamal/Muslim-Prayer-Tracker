@@ -47,7 +47,7 @@ export async function NavBar() {
               />
             </Link>
           )}
-          <form action="/api/auth/logout" method="post" className="ml-auto sm:ml-0">
+          <form action="/api/auth/signout" method="post" className="ml-auto sm:ml-0">
             <button
               type="submit"
               className="rounded-md px-2 py-1 text-gray-500 hover:bg-gray-100 hover:text-gray-700 dark:text-gray-500 dark:hover:bg-gray-800 dark:hover:text-gray-300 sm:px-2.5"

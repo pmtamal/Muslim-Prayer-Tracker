@@ -1,6 +1,7 @@
 import { auth } from "@/auth";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { USER_PROFILE_SELECT } from "@/lib/user";
 import { z } from "zod";
 
 export async function GET() {
@@ -11,15 +12,7 @@ export async function GET() {
 
   const user = await prisma.user.findUnique({
     where: { id: session.user.id },
-    select: {
-      id: true,
-      name: true,
-      firstName: true,
-      lastName: true,
-      email: true,
-      image: true,
-      bio: true,
-    },
+    select: USER_PROFILE_SELECT,
   });
 
   if (!user) {
@@ -53,12 +46,12 @@ export async function PATCH(request: Request) {
 
   const { firstName, lastName, name, bio } = parsed.data;
 
-  // Auto-generate name from firstName + lastName if name not provided
   const derivedName =
     name ??
     (firstName || lastName
       ? [firstName, lastName].filter(Boolean).join(" ")
       : undefined);
+
 
   const user = await prisma.user.update({
     where: { id: session.user.id },
@@ -68,15 +61,7 @@ export async function PATCH(request: Request) {
       ...(lastName !== undefined && { lastName }),
       ...(bio !== undefined && { bio }),
     },
-    select: {
-      id: true,
-      name: true,
-      firstName: true,
-      lastName: true,
-      email: true,
-      image: true,
-      bio: true,
-    },
+    select: USER_PROFILE_SELECT,
   });
 
   return NextResponse.json({ user });

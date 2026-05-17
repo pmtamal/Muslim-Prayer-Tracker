@@ -110,19 +110,19 @@ function MosqueIllustration() {
   );
 }
 
+const ERROR_MESSAGES: Record<string, string> = {
+  CredentialsSignin: "Invalid email or password.",
+  OAuthAccountNotLinked:
+    "This email is registered with a password. Please sign in with your email and password.",
+  InvalidActivationToken: "Invalid or expired activation link.",
+  ActivationExpired: "Activation link has expired. Please register again.",
+};
+
 export default async function LoginPage({ searchParams }: { searchParams: SearchParams }) {
   const { error, activated } = await searchParams;
 
   const displayError = error
-    ? error === "CredentialsSignin"
-      ? "Invalid email or password."
-      : error === "OAuthAccountNotLinked"
-        ? "This email is registered with a password. Please sign in with your email and password."
-        : error === "InvalidActivationToken"
-          ? "Invalid or expired activation link."
-          : error === "ActivationExpired"
-            ? "Activation link has expired. Please register again."
-            : "Something went wrong. Please try again."
+    ? ERROR_MESSAGES[error] ?? "Something went wrong. Please try again."
     : undefined;
 
   return (

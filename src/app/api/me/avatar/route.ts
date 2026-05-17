@@ -1,9 +1,9 @@
 import { auth } from "@/auth";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { writeFile } from "fs/promises";
+import { mkdir, writeFile } from "fs/promises";
 import { join } from "path";
-import { mkdir } from "fs/promises";
+import { USER_PROFILE_SELECT } from "@/lib/user";
 
 const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
 const MAX_UPLOAD_MB = 1;
@@ -40,12 +40,10 @@ export async function POST(request: Request) {
     }
 
     const filename = `${session.user.id}-${Date.now()}.jpg`;
-
-    // Save to public/avatars
     const avatarsDir = join(process.cwd(), "public", "avatars");
     await mkdir(avatarsDir, { recursive: true });
 
-    // Resize + compress with sharp (dynamically imported to avoid Turbopack issues)
+    // Dynamic import: sharp ships native binaries that Turbopack cannot bundle.
     const sharp = (await import("sharp")).default;
     const buffer = Buffer.from(await file.arrayBuffer());
     const outputBuffer = await sharp(buffer)
@@ -61,15 +59,7 @@ export async function POST(request: Request) {
     const user = await prisma.user.update({
       where: { id: session.user.id },
       data: { image: imageUrl },
-      select: {
-        id: true,
-        name: true,
-        firstName: true,
-        lastName: true,
-        email: true,
-        image: true,
-        bio: true,
-      },
+      select: USER_PROFILE_SELECT,
     });
 
     return NextResponse.json({ user, imageUrl });

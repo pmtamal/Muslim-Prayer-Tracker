@@ -1,8 +1,11 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import bcrypt from "bcryptjs";
-import crypto from "crypto";
+import { randomBytes } from "node:crypto";
+import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
+import { normalizeEmail } from "@/lib/user";
+import { sendActivationEmail } from "@/lib/email";
 
 const schema = z.object({
   name: z.string().min(1, "Name is required").max(100),
@@ -28,43 +31,68 @@ export async function POST(request: Request) {
 
     const { name, email, password } = parsed.data;
 
-    const existing = await prisma.user.findUnique({
-      where: { email: email.toLowerCase() },
-    });
+    const [hashedPassword, tokenBytes] = await Promise.all([
+      bcrypt.hash(password, 12),
+      Promise.resolve(randomBytes(32)),
+    ]);
+    const activationToken = tokenBytes.toString("hex");
+    const ACTIVATION_TTL_MS = 24 * 60 * 60 * 1000;
+    const activationExpires = new Date(Date.now() + ACTIVATION_TTL_MS);
 
-    if (existing) {
-      return NextResponse.json(
-        { error: "An account with this email already exists" },
-        { status: 409 },
-      );
+    let user;
+    try {
+      user = await prisma.user.create({
+        data: {
+          name,
+          email: normalizeEmail(email),
+          password: hashedPassword,
+          activationToken,
+          activationExpires,
+        },
+      });
+    } catch (err) {
+      if (
+        err instanceof Prisma.PrismaClientKnownRequestError &&
+        err.code === "P2002"
+      ) {
+        return NextResponse.json(
+          { error: "An account with this email already exists" },
+          { status: 409 },
+        );
+      }
+      throw err;
     }
 
-    const hashedPassword = await bcrypt.hash(password, 12);
-    const activationToken = crypto.randomBytes(32).toString("hex");
-    const activationExpires = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
-
-    const user = await prisma.user.create({
-      data: {
-        name,
-        email: email.toLowerCase(),
-        password: hashedPassword,
-        activationToken,
-        activationExpires,
-      },
-    });
-
-    // TODO: Integrate an email service (e.g. Resend, SendGrid, Nodemailer)
-    // to send the activation link.
     const activationUrl = `${process.env.AUTH_URL ?? "http://localhost:3000"}/api/auth/activate?token=${activationToken}`;
-    console.log("Activation URL for", user.email, ":", activationUrl);
+
+    let emailSent = false;
+    try {
+      await sendActivationEmail({ to: user.email, activationUrl });
+      emailSent = true;
+    } catch (err) {
+      console.error("[register] Failed to send activation email:", err);
+    }
+
+    // In production, if email fails, surface it so the user knows to contact support.
+    // In dev, always return the activationUrl so the developer can activate manually.
+    const isDev = process.env.NODE_ENV !== "production";
+    if (!emailSent && !isDev) {
+      return NextResponse.json(
+        {
+          success: false,
+          error:
+            "We couldn't send the activation email right now. Please try again later or contact support.",
+        },
+        { status: 503 },
+      );
+    }
 
     return NextResponse.json(
       {
         success: true,
         message:
           "Account created! Please check your email to activate your account.",
-        // In development, return the activation URL so you can test without email
-        ...(process.env.NODE_ENV !== "production" && { activationUrl }),
+        ...(isDev && { activationUrl }),
       },
       { status: 201 },
     );

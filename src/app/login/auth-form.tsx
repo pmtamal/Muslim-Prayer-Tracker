@@ -357,10 +357,10 @@ export function AuthForm({ initialError }: { initialError?: string }) {
       </div>
 
       <div className="mt-4 grid grid-cols-2 gap-3">
-        <SSOButton provider="google" label="Google" icon={<GoogleIcon />} onClick={() => handleSSO("google")} />
-        <SSOButton provider="apple" label="Apple" icon={<AppleIcon />} onClick={() => handleSSO("apple")} />
-        <SSOButton provider="microsoft-entra-id" label="Microsoft" icon={<MicrosoftIcon />} onClick={() => handleSSO("microsoft-entra-id")} />
-        <SSOButton provider="facebook" label="Facebook" icon={<FacebookIcon />} onClick={() => handleSSO("facebook")} />
+        <SSOButton label="Google" icon={<GoogleIcon />} onClick={() => handleSSO("google")} />
+        <SSOButton label="Apple" icon={<AppleIcon />} onClick={() => handleSSO("apple")} />
+        <SSOButton label="Microsoft" icon={<MicrosoftIcon />} onClick={() => handleSSO("microsoft-entra-id")} />
+        <SSOButton label="Facebook" icon={<FacebookIcon />} onClick={() => handleSSO("facebook")} />
       </div>
     </div>
   );
