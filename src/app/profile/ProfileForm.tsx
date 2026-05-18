@@ -14,9 +14,10 @@ type Props = {
     image: string | null;
     bio: string | null;
   };
+  hasPassword: boolean;
 };
 
-export function ProfileForm({ initial }: Props) {
+export function ProfileForm({ initial, hasPassword }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [saved, setSaved] = useState(false);
@@ -27,6 +28,15 @@ export function ProfileForm({ initial }: Props) {
   const [bio, setBio] = useState(initial.bio ?? "");
   const [image, setImage] = useState(initial.image);
   const [uploading, setUploading] = useState(false);
+
+  // Password change state (only for credentials accounts)
+  const [showPasswordForm, setShowPasswordForm] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [passwordSaved, setPasswordSaved] = useState(false);
+  const [passwordPending, setPasswordPending] = useState(false);
 
   async function handleAvatarChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -87,6 +97,48 @@ export function ProfileForm({ initial }: Props) {
     });
   }
 
+  async function handlePasswordChange(e: React.FormEvent) {
+    e.preventDefault();
+    setPasswordError(null);
+    setPasswordSaved(false);
+
+    if (newPassword !== confirmPassword) {
+      setPasswordError("New passwords do not match.");
+      return;
+    }
+
+    if (newPassword.length < 8) {
+      setPasswordError("Password must be at least 8 characters.");
+      return;
+    }
+
+    setPasswordPending(true);
+    try {
+      const res = await fetch("/api/me/password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ currentPassword, newPassword }),
+      });
+
+      const data = await res.json().catch(() => ({}));
+
+      if (!res.ok) {
+        setPasswordError(data.error || "Failed to change password.");
+        return;
+      }
+
+      setPasswordSaved(true);
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      setShowPasswordForm(false);
+    } catch {
+      setPasswordError("Failed to change password.");
+    } finally {
+      setPasswordPending(false);
+    }
+  }
+
   const inputClass =
     "w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-800";
 
@@ -101,7 +153,7 @@ export function ProfileForm({ initial }: Props) {
           size="lg"
         />
         <div>
-          <label className="cursor-pointer rounded-md border border-gray-300 px-3 py-1.5 text-xs text-gray-700 hover:bg-gray-100 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800">
+          <label className="inline-block cursor-pointer rounded-md border border-gray-300 px-4 py-2.5 text-xs text-gray-700 hover:bg-gray-100 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800 sm:px-3 sm:py-1.5">
             {uploading ? "Uploading..." : "Change avatar"}
             <input
               type="file"
@@ -171,6 +223,102 @@ export function ProfileForm({ initial }: Props) {
         </p>
       </div>
 
+      {/* Change Password — only for credentials accounts */}
+      {hasPassword && (
+        <div className="rounded-lg border border-gray-200 bg-gray-50 p-4 dark:border-gray-700 dark:bg-gray-800/50">
+          {!showPasswordForm ? (
+            <button
+              type="button"
+              onClick={() => setShowPasswordForm(true)}
+              className="text-sm font-medium text-emerald-600 hover:text-emerald-700 dark:text-emerald-400 dark:hover:text-emerald-300"
+            >
+              Change password
+            </button>
+          ) : (
+            <form onSubmit={handlePasswordChange} className="space-y-3">
+              <p className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                Change password
+              </p>
+
+              <label className="flex flex-col gap-1">
+                <span className="text-xs text-gray-600 dark:text-gray-400">
+                  Current password
+                </span>
+                <input
+                  type="password"
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  className={inputClass}
+                  required
+                />
+              </label>
+
+              <label className="flex flex-col gap-1">
+                <span className="text-xs text-gray-600 dark:text-gray-400">
+                  New password
+                </span>
+                <input
+                  type="password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  className={inputClass}
+                  required
+                  minLength={8}
+                />
+              </label>
+
+              <label className="flex flex-col gap-1">
+                <span className="text-xs text-gray-600 dark:text-gray-400">
+                  Confirm new password
+                </span>
+                <input
+                  type="password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  className={inputClass}
+                  required
+                  minLength={8}
+                />
+              </label>
+
+              {passwordError && (
+                <p className="text-sm text-red-600 dark:text-red-400">
+                  {passwordError}
+                </p>
+              )}
+              {passwordSaved && (
+                <p className="text-sm text-emerald-700 dark:text-emerald-400">
+                  Password updated.
+                </p>
+              )}
+
+              <div className="flex gap-2">
+                <button
+                  type="submit"
+                  disabled={passwordPending}
+                  className="rounded-md bg-emerald-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-50 sm:px-3 sm:py-1.5"
+                >
+                  {passwordPending ? "Updating…" : "Update password"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowPasswordForm(false);
+                    setPasswordError(null);
+                    setCurrentPassword("");
+                    setNewPassword("");
+                    setConfirmPassword("");
+                  }}
+                  className="rounded-md border border-gray-300 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-100 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700 sm:px-3 sm:py-1.5"
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          )}
+        </div>
+      )}
+
       {error && (
         <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
       )}
@@ -183,7 +331,7 @@ export function ProfileForm({ initial }: Props) {
       <button
         type="submit"
         disabled={pending || uploading}
-        className="rounded-md bg-emerald-600 px-4 py-2 font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
+        className="rounded-md bg-emerald-600 px-5 py-3 font-medium text-white hover:bg-emerald-700 disabled:opacity-50 sm:px-4 sm:py-2"
       >
         {pending ? "Saving…" : "Save profile"}
       </button>

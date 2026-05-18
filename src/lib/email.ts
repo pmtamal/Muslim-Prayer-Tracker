@@ -1,10 +1,26 @@
 import { Resend } from "resend";
 
+/* ── Provider selection ────────────────────────────────────────────────
+ *  Production : Resend  (requires verified domain + RESEND_API_KEY)
+ *  Development: Mailtrap (sandbox inbox — emails captured, not sent)
+ *  Fallback   : If no provider is configured, email throws an error.
+ * ──────────────────────────────────────────────────────────────────── */
+
+const IS_PROD = process.env.NODE_ENV === "production";
+
+// Resend (production)
 const resend = process.env.RESEND_API_KEY
   ? new Resend(process.env.RESEND_API_KEY)
   : null;
 
-const FROM_EMAIL = process.env.FROM_EMAIL ?? "noreply@prayertracker.app";
+// Mailtrap (development)
+const MAILTRAP_TOKEN = process.env.MAILTRAP_TOKEN; // API token
+const MAILTRAP_INBOX_ID = process.env.MAILTRAP_INBOX_ID; // e.g. 1234567
+
+const FROM_EMAIL =
+  process.env.FROM_EMAIL ??
+  (IS_PROD ? "noreply@prayertracker.app" : "dev@prayertracker.app");
+
 const APP_NAME = process.env.APP_NAME ?? "Prayer Tracker";
 
 export interface SendEmailOptions {
@@ -14,11 +30,8 @@ export interface SendEmailOptions {
   text?: string;
 }
 
-export async function sendEmail(options: SendEmailOptions): Promise<void> {
-  if (!resend) {
-    console.warn("[email] RESEND_API_KEY is not set. Email not sent.");
-    throw new Error("Email service is not configured");
-  }
+async function sendViaResend(options: SendEmailOptions): Promise<void> {
+  if (!resend) throw new Error("Resend is not configured (RESEND_API_KEY missing)");
 
   const { data, error } = await resend.emails.send({
     from: `${APP_NAME} <${FROM_EMAIL}>`,
@@ -33,7 +46,90 @@ export async function sendEmail(options: SendEmailOptions): Promise<void> {
     throw new Error(error.message);
   }
 
-  console.log("[email] Sent to", options.to, "— id:", data?.id);
+  console.log("[email] Resend sent to", options.to, "— id:", data?.id);
+}
+
+async function sendViaMailtrap(options: SendEmailOptions): Promise<void> {
+  if (!MAILTRAP_TOKEN) {
+    throw new Error("Mailtrap is not configured (MAILTRAP_TOKEN missing)");
+  }
+
+  const recipients = Array.isArray(options.to) ? options.to : [options.to];
+  const payload = JSON.stringify({
+    from: { email: FROM_EMAIL, name: APP_NAME },
+    to: recipients.map((email) => ({ email })),
+    subject: options.subject,
+    text: options.text ?? "",
+    html: options.html,
+    category: "activation",
+  });
+
+  // Mailtrap has two separate APIs. Pick one based on whether an inbox ID
+  // is configured:
+  //   - MAILTRAP_INBOX_ID set → Sandbox API (Inbox API Token)
+  //   - otherwise             → Account Send API (Account API Token)
+
+  if (MAILTRAP_INBOX_ID) {
+    const sandboxRes = await fetch(
+      `https://sandbox.api.mailtrap.io/api/send/${MAILTRAP_INBOX_ID}`,
+      {
+        method: "POST",
+        headers: {
+          "Api-Token": MAILTRAP_TOKEN,
+          "Content-Type": "application/json",
+        },
+        body: payload,
+      }
+    );
+
+    if (sandboxRes.ok) {
+      const json = await sandboxRes.json();
+      console.log("[email] Mailtrap (sandbox API) sent to", options.to, "— id:", json.message_ids?.[0] ?? json.message_id);
+      return;
+    }
+
+    const sandboxErr = await sandboxRes.text();
+    console.error("[email] Mailtrap sandbox API failed:", sandboxRes.status, sandboxErr);
+    throw new Error(`Mailtrap sandbox API ${sandboxRes.status}: ${sandboxErr}`);
+  }
+
+  const sendRes = await fetch("https://send.api.mailtrap.io/api/send", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${MAILTRAP_TOKEN}`,
+      "Content-Type": "application/json",
+    },
+    body: payload,
+  });
+
+  if (sendRes.ok) {
+    const json = await sendRes.json();
+    console.log("[email] Mailtrap (send API) sent to", options.to, "— id:", json.message_ids?.[0] ?? json.message_id);
+    return;
+  }
+
+  const sendErr = await sendRes.text();
+  throw new Error(`Mailtrap send API ${sendRes.status}: ${sendErr}. If using an Inbox API Token, set MAILTRAP_INBOX_ID.`);
+}
+
+export async function sendEmail(options: SendEmailOptions): Promise<void> {
+  if (IS_PROD) {
+    return sendViaResend(options);
+  }
+
+  // Development: prefer Mailtrap if configured, otherwise try Resend, else fail.
+  if (MAILTRAP_TOKEN) {
+    return sendViaMailtrap(options);
+  }
+
+  if (resend) {
+    return sendViaResend(options);
+  }
+
+  console.warn(
+    "[email] No email provider configured. Set MAILTRAP_TOKEN (dev) or RESEND_API_KEY (prod)."
+  );
+  throw new Error("Email service is not configured");
 }
 
 export function sendActivationEmail({

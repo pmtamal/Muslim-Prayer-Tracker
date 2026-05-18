@@ -23,7 +23,7 @@ export default async function SummaryPage({
   const ordered = [...buckets].reverse();
 
   const tabClass = (active: boolean) =>
-    `rounded-md px-3 py-1.5 text-sm font-medium ${
+    `rounded-md px-4 py-2.5 text-sm font-medium sm:px-3 sm:py-1.5 ${
       active
         ? "bg-emerald-600 text-white"
         : "border border-gray-300 text-gray-700 hover:bg-gray-100 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"

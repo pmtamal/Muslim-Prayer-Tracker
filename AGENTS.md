@@ -97,6 +97,10 @@ Required in `.env` / `.env.local` (both gitignored):
 - `DATABASE_URL` — PostgreSQL connection string
 - `AUTH_SECRET` — 32-byte hex string for HMAC cookie signing
 - `APP_PASSWORD_HASH` — bcrypt hash of the app password (generate with `npm run hash-password`)
+- `RESEND_API_KEY` — Resend API key (production only)
+- `FROM_EMAIL` — Sender address for emails (production). Must match a verified domain at https://resend.com/domains
+- `MAILTRAP_TOKEN` — Mailtrap API token (development only, free tier). Emails are captured in a sandbox inbox, not sent to real addresses
+- `MAILTRAP_INBOX_ID` — Optional Mailtrap inbox ID. Uses the default inbox if omitted
 
 ## Domain Rules
 

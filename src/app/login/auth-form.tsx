@@ -84,6 +84,7 @@ export function AuthForm({ initialError }: { initialError?: string }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(initialError || null);
   const [success, setSuccess] = useState<string | null>(null);
+  const [activationUrl, setActivationUrl] = useState<string | null>(null);
 
   async function handleSignIn(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -109,11 +110,14 @@ export function AuthForm({ initialError }: { initialError?: string }) {
 
   async function handleSignUp(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    const form = e.currentTarget;
     setLoading(true);
     setError(null);
     setSuccess(null);
 
-    const formData = new FormData(e.currentTarget);
+    setActivationUrl(null);
+
+    const formData = new FormData(form);
     const password = formData.get("password") as string;
     const confirm = formData.get("confirmPassword") as string;
 
@@ -141,9 +145,9 @@ export function AuthForm({ initialError }: { initialError?: string }) {
     } else {
       setSuccess(data.message);
       if (data.activationUrl) {
-        console.log("Activation URL:", data.activationUrl);
+        setActivationUrl(data.activationUrl);
       }
-      e.currentTarget.reset();
+      form.reset();
     }
   }
 
@@ -154,6 +158,20 @@ export function AuthForm({ initialError }: { initialError?: string }) {
 
   return (
     <div className="w-full">
+      {/* SSO providers — shown first */}
+      <div className="grid grid-cols-2 gap-3">
+        <SSOButton label="Google" icon={<GoogleIcon />} onClick={() => handleSSO("google")} />
+        <SSOButton label="Apple" icon={<AppleIcon />} onClick={() => handleSSO("apple")} />
+        <SSOButton label="Microsoft" icon={<MicrosoftIcon />} onClick={() => handleSSO("microsoft-entra-id")} />
+        <SSOButton label="Facebook" icon={<FacebookIcon />} onClick={() => handleSSO("facebook")} />
+      </div>
+
+      <div className="my-6 flex items-center gap-3">
+        <div className="h-px flex-1 bg-gray-200 dark:bg-gray-700" />
+        <span className="text-xs font-medium text-gray-400 dark:text-gray-500">or</span>
+        <div className="h-px flex-1 bg-gray-200 dark:bg-gray-700" />
+      </div>
+
       {/* Tabs */}
       <div className="mb-6 flex border-b border-gray-200 dark:border-gray-700">
         <button
@@ -162,6 +180,7 @@ export function AuthForm({ initialError }: { initialError?: string }) {
             setMode("signin");
             setError(null);
             setSuccess(null);
+            setActivationUrl(null);
           }}
           className={`relative px-4 py-2.5 text-sm font-medium transition-colors ${
             mode === "signin"
@@ -180,6 +199,7 @@ export function AuthForm({ initialError }: { initialError?: string }) {
             setMode("signup");
             setError(null);
             setSuccess(null);
+            setActivationUrl(null);
           }}
           className={`relative px-4 py-2.5 text-sm font-medium transition-colors ${
             mode === "signup"
@@ -209,6 +229,23 @@ export function AuthForm({ initialError }: { initialError?: string }) {
             <path fillRule="evenodd" d="M2.25 12c0-5.385 4.365-9.75 9.75-9.75s9.75 4.365 9.75 9.75-4.365 9.75-9.75 9.75S2.25 17.385 2.25 12zm13.36-1.814a.75.75 0 10-1.22-.872l-3.236 4.53L9.53 12.22a.75.75 0 00-1.06 1.06l2.25 2.25a.75.75 0 001.14-.094l3.75-5.25z" clipRule="evenodd" />
           </svg>
           {success}
+        </div>
+      )}
+
+      {activationUrl && (
+        <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-3 text-sm dark:border-amber-900/50 dark:bg-amber-950/20">
+          <p className="mb-1 font-medium text-amber-800 dark:text-amber-300">
+            Development mode — email not sent
+          </p>
+          <p className="mb-2 text-amber-700 dark:text-amber-400">
+            Use this link to activate your account:
+          </p>
+          <a
+            href={activationUrl}
+            className="break-all text-xs font-mono text-amber-600 underline hover:text-amber-800 dark:text-amber-400 dark:hover:text-amber-300"
+          >
+            {activationUrl}
+          </a>
         </div>
       )}
 
@@ -349,19 +386,6 @@ export function AuthForm({ initialError }: { initialError?: string }) {
           </button>
         </form>
       )}
-
-      <div className="mt-6 flex items-center gap-3">
-        <div className="h-px flex-1 bg-gray-200 dark:bg-gray-700" />
-        <span className="text-xs font-medium text-gray-400 dark:text-gray-500">or continue with</span>
-        <div className="h-px flex-1 bg-gray-200 dark:bg-gray-700" />
-      </div>
-
-      <div className="mt-4 grid grid-cols-2 gap-3">
-        <SSOButton label="Google" icon={<GoogleIcon />} onClick={() => handleSSO("google")} />
-        <SSOButton label="Apple" icon={<AppleIcon />} onClick={() => handleSSO("apple")} />
-        <SSOButton label="Microsoft" icon={<MicrosoftIcon />} onClick={() => handleSSO("microsoft-entra-id")} />
-        <SSOButton label="Facebook" icon={<FacebookIcon />} onClick={() => handleSSO("facebook")} />
-      </div>
     </div>
   );
 }

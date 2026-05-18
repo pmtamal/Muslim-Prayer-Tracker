@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { CALC_METHODS, MADHABS, type CalcMethodValue, type MadhabValue } from "@/lib/settings-shared";
+import { CALC_METHODS, type CalcMethodValue, type MadhabValue } from "@/lib/settings-shared";
 
 const METHOD_LABELS: Record<CalcMethodValue, string> = {
   MuslimWorldLeague: "Muslim World League",
@@ -122,7 +122,7 @@ export function SettingsForm({ initial }: Props) {
       <button
         type="button"
         onClick={useBrowserGeoloc}
-        className="rounded-md border border-gray-300 px-3 py-1.5 text-xs text-gray-700 hover:bg-gray-100 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
+        className="rounded-md border border-gray-300 px-4 py-2.5 text-xs text-gray-700 hover:bg-gray-100 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800 sm:px-3 sm:py-1.5"
       >
         Use my location
       </button>
@@ -169,7 +169,7 @@ export function SettingsForm({ initial }: Props) {
         <button
           type="button"
           onClick={useBrowserTz}
-          className="self-start rounded-md border border-gray-300 px-3 py-1 text-xs text-gray-700 hover:bg-gray-100 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
+          className="self-start rounded-md border border-gray-300 px-4 py-2.5 text-xs text-gray-700 hover:bg-gray-100 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800 sm:px-3 sm:py-1"
         >
           Use browser timezone
         </button>
@@ -181,7 +181,7 @@ export function SettingsForm({ initial }: Props) {
       <button
         type="submit"
         disabled={pending}
-        className="rounded-md bg-emerald-600 px-4 py-2 font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
+        className="rounded-md bg-emerald-600 px-5 py-3 font-medium text-white hover:bg-emerald-700 disabled:opacity-50 sm:px-4 sm:py-2"
       >
         {pending ? "Saving…" : "Save"}
       </button>

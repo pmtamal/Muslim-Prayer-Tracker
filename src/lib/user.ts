@@ -6,6 +6,7 @@ export const USER_PROFILE_SELECT = {
   email: true,
   image: true,
   bio: true,
+  password: true,
 } as const;
 
 export function normalizeEmail(email: string): string {

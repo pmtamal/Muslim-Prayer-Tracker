@@ -66,16 +66,19 @@ export async function POST(request: Request) {
     const activationUrl = `${process.env.AUTH_URL ?? "http://localhost:3000"}/api/auth/activate?token=${activationToken}`;
 
     let emailSent = false;
+    let emailError: string | null = null;
     try {
       await sendActivationEmail({ to: user.email, activationUrl });
       emailSent = true;
     } catch (err) {
+      emailError =
+        err instanceof Error ? err.message : "Failed to send activation email";
       console.error("[register] Failed to send activation email:", err);
     }
 
-    // In production, if email fails, surface it so the user knows to contact support.
-    // In dev, always return the activationUrl so the developer can activate manually.
     const isDev = process.env.NODE_ENV !== "production";
+
+    // Production: if email fails, treat it as a real error — user can't activate.
     if (!emailSent && !isDev) {
       return NextResponse.json(
         {
@@ -87,12 +90,16 @@ export async function POST(request: Request) {
       );
     }
 
+    // Dev: always return the activationUrl so testing can continue even if Resend
+    // rejects the recipient (e.g. free-tier limitation).
     return NextResponse.json(
       {
         success: true,
-        message:
-          "Account created! Please check your email to activate your account.",
-        ...(isDev && { activationUrl }),
+        message: emailSent
+          ? "Account created! Please check your email to activate your account."
+          : "Account created, but we couldn't send the activation email. Use the link below to activate.",
+        emailSent,
+        ...(isDev && { activationUrl, emailError }),
       },
       { status: 201 },
     );

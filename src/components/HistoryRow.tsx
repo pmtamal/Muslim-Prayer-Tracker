@@ -81,7 +81,7 @@ export function HistoryRow({ prayer }: { prayer: Prayer }) {
         <button
           type="button"
           onClick={() => setEditing(true)}
-          className="rounded-md border border-gray-300 px-2 py-1 text-xs text-gray-700 hover:bg-gray-100 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
+          className="rounded-md border border-gray-300 px-3 py-2 text-xs text-gray-700 hover:bg-gray-100 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800 sm:px-2 sm:py-1"
         >
           Edit
         </button>
