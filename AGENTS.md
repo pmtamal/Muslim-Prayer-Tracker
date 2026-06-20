@@ -46,13 +46,13 @@ Fall back to Grep/Glob/Read **only** when the graph doesn't cover what you need.
 
 ## Project Overview
 
-Personal prayer tracking app. Next.js App Router + PostgreSQL (Prisma) + Tailwind CSS. Auth is custom cookie-based HMAC. Prayer times computed locally via the `adhan` library (no external API).
+Personal prayer tracking app. Next.js App Router + PostgreSQL (Prisma) + Tailwind CSS. Auth is NextAuth.js v5 (Auth.js) with OAuth (Google, Microsoft Entra ID, Apple, Facebook) + credentials provider. Prayer times computed locally via the `adhan` library (no external API).
 
 ## Architecture & Entrypoints
 
 - **App Router**: `src/app/` — pages are `page.tsx`, API routes are `route.ts`
 - **Middleware**: `src/proxy.ts` (NOT `middleware.ts`). Next.js 16 deprecated `middleware.ts`; `proxy.ts` is the new convention. Exports a `proxy` function + `config.matcher`.
-- **Auth flow**: `src/proxy.ts` guards all non-public routes. `src/lib/auth.ts` signs/verifies HMAC cookies. `src/lib/password.ts` verifies bcrypt password against `APP_PASSWORD_HASH`. Login form posts to `/api/auth/login`.
+- **Auth flow**: `src/proxy.ts` guards all non-public routes using NextAuth session. `src/auth.ts` configures NextAuth with PrismaAdapter and multiple providers. Login form posts to `/api/auth/callback/credentials` via `next-auth/react` `signIn("credentials")`. OAuth sign-in uses `/api/auth/signin/{provider}`.
 - **Prisma client**: `src/lib/prisma.ts` imports from `@/generated/prisma/client` (custom output, not `@prisma/client`).
 - **Database**: PostgreSQL. Schema in `prisma/schema.prisma`. Prisma 6 config lives in `prisma.config.ts` (uses `defineConfig`, `engine: "classic"`).
 - **Generated code**: `prisma generate` outputs to `src/generated/prisma/`. Runs automatically on `npm install` via `postinstall`.
@@ -95,8 +95,14 @@ npx prisma migrate deploy
 Required in `.env` / `.env.local` (both gitignored):
 
 - `DATABASE_URL` — PostgreSQL connection string
-- `AUTH_SECRET` — 32-byte hex string for HMAC cookie signing
+- `AUTH_SECRET` — 32-byte hex string for cookie signing (JWT / session tokens)
+- `AUTH_URL` — Base URL of the app (e.g. `http://localhost:3000`). Used for activation emails and OAuth callbacks
 - `APP_PASSWORD_HASH` — bcrypt hash of the app password (generate with `npm run hash-password`)
+- `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET` — Google OAuth credentials (optional)
+- `AUTH_APPLE_ID` / `AUTH_APPLE_SECRET` — Apple Sign In credentials (optional)
+- `AUTH_MICROSOFT_ENTRA_ID_ID` / `AUTH_MICROSOFT_ENTRA_ID_SECRET` — Microsoft Entra ID (Azure AD) credentials (optional)
+- `AUTH_MICROSOFT_ENTRA_ID_ISSUER` — Optional custom tenant issuer, e.g. `https://login.microsoftonline.com/{tenant-id}/v2.0`. Omit for multi-tenant (common) endpoint
+- `AUTH_FACEBOOK_ID` / `AUTH_FACEBOOK_SECRET` — Facebook OAuth credentials (optional)
 - `RESEND_API_KEY` — Resend API key (production only)
 - `FROM_EMAIL` — Sender address for emails (production). Must match a verified domain at https://resend.com/domains
 - `MAILTRAP_TOKEN` — Mailtrap API token (development only, free tier). Emails are captured in a sandbox inbox, not sent to real addresses
@@ -122,3 +128,8 @@ Required in `.env` / `.env.local` (both gitignored):
 - Prisma imports must use `@/generated/prisma/client`, never `@prisma/client` directly.
 - `prisma.config.ts` exists alongside `schema.prisma`; do not delete it.
 - `$` characters in `APP_PASSWORD_HASH` must be escaped as `\$` in `.env.local` so Next.js's env loader does not treat them as variable references.
+- **OAuth redirect URIs**: Each provider must have `{AUTH_URL}/api/auth/callback/{provider}` registered in its console:
+  - Google: `{AUTH_URL}/api/auth/callback/google`
+  - Microsoft Entra ID: `{AUTH_URL}/api/auth/callback/microsoft-entra-id`
+  - Apple: `{AUTH_URL}/api/auth/callback/apple`
+  - Facebook: `{AUTH_URL}/api/auth/callback/facebook`
